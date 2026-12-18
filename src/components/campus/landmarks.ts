@@ -65,6 +65,24 @@ function perkins(k: Kit) {
   k.box([0.74, 0.05, 0.25], [0, 0, 1.03], P.trim);
 }
 
+/** Gothic hall; `facing` is the side its arcade looks onto (+1 east, −1 west). */
+export function hall(k: Kit, x: number, z0: number, z1: number, facing: 1 | -1) {
+  const length = z1 - z0, z = (z0 + z1) / 2, front = x + facing * 0.475, back = x - facing * 0.475, bays = Math.round(length / 0.3);
+  k.box([0.95, 1.05, length], [x, 0, z], P.stone2);
+  k.gable([1.07, 0.45, length + 0.04], [x, 1.05, z], P.roof);
+  for (let i = 0; i < bays; i++) {
+    const at = z0 + ((i + 0.5) * length) / bays;
+    lancetX(k, front, 0, at, [0.16, 0.3], P.window);
+    k.box([0.04, 0.2, 0.12], [front, 0.62, at], i % 4 === 1 ? P.lit : P.window);
+    if (i % 2 === 0) k.box([0.04, 0.2, 0.12], [back, 0.55, at], P.window);
+  }
+  k.box([0.12, 0.36, 0.12], [x - facing * 0.2, 1.2, z0 + length * 0.3], P.stoneDark);
+}
+
+function rubenstein(k: Kit) {
+  hall(k, 0, -2.25, 2.25, -1);
+}
+
 function brodhead(k: Kit) {
   // West Union's battlemented Gothic hall...
   // (Half again as wide as the other halls, like the real building, which is mostly glass across its front.)
@@ -122,7 +140,7 @@ function allen(k: Kit) {
 }
 
 /** A dorm range running along x: stone block, gable roof, two storeys of windows on both long sides, chimneys. */
-export function dormWing(k: Kit, x: number, z: number, length: number, litOffset = 0) {
+function dormWing(k: Kit, x: number, z: number, length: number, litOffset = 0) {
   k.box([length, 1.1, 0.65], [x, 0, z], P.stone);
   k.gable([0.77, 0.48, length + 0.04], [x, 1.1, z], P.roof, Math.PI / 2);
   const count = Math.round(length / 0.42);
@@ -155,6 +173,15 @@ function few(k: Kit) {
   k.blob(0.31, [0.32, 0.5, 0.38], P.leaves[1], 0.92);
   k.blob(0.19, [0.45, 0.68, 0.46], P.leaves[0], 0.9);
   for (const z of [-0.42, 0.42]) k.box([0.3, 0.08, 0.09], [0.85, 0, z], P.trunk);
+}
+
+function crowell(k: Kit) {
+  // The existing dorm ranges west of Few, joined by a west wing.
+  dormWing(k, 0, -1, 2.62, 2);
+  dormWing(k, 0, 1, 2.62);
+  k.box([0.65, 1.1, 1.35], [-0.985, 0, 0], P.stone2);
+  k.gable([0.77, 0.48, 1.39], [-0.985, 1.1, 0], P.roofDark);
+  for (const z of [-0.3, 0.3]) lancetX(k, -0.65, 0.3, z, [0.14, 0.32], P.window);
 }
 
 function wallaceWade(k: Kit) {
@@ -385,6 +412,8 @@ export const sites: Record<BuildingId, Site> = {
   cameron: { at: [-6.75, -3.4], rot: 0, scale: 1.3, build: cameron, hit: { center: [0, 0.7, -0.05], size: [2.25, 1.45, 1.85] }, anchor: [0, 1.55, 0.3], dot: [0, 0.75, 0.2] },
   wilkinson: { at: [7.4, -1.85], rot: Math.PI, build: wilkinson, hit: { center: [0.15, 0.82, 0], size: [2.35, 1.65, 1.3] }, anchor: [-0.1, 1.85, 0], dot: [0.1, 0.75, 0] },
   medicine: { at: [7.5, 3.8], rot: -Math.PI / 2, build: medicine, hit: { center: [0, 1.3, 0], size: [2.9, 2.75, 2.05] }, anchor: [0, 2.85, 0.7], dot: [0, 1.35, 0.78] },
+  crowell: { at: [-5.24, 6], rot: 0, build: crowell, hit: { center: [0, 0.8, 0], size: [2.62, 1.6, 2.65] }, anchor: [-0.5, 1.9, 0], dot: [-0.985, 1.5, 0] },
+  rubenstein: { at: [2.95, -0.45], rot: 0, build: rubenstein, hit: { center: [0, 0.8, 0], size: [1.07, 1.6, 4.54] }, anchor: [0, 1.8, 0], dot: [0, 1.5, 0] },
 };
 
 export const buildingIds = Object.keys(sites) as BuildingId[];

@@ -26,6 +26,7 @@ function guessTier(): Tier {
   return weak ? 'low' : 'high';
 }
 const SOFTWARE_GPU = /swiftshader|llvmpipe|software|basic render/i;
+const compactMap = () => matchMedia('(max-width: 640px)').matches;
 const surface = (tier: Tier, params: MeshLambertMaterialParameters = {}) =>
   tier === 'high' ? new MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0, ...params }) : new MeshLambertMaterial({ vertexColors: true, ...params });
 
@@ -41,6 +42,7 @@ const spots = projects.reduce<Partial<Record<BuildingId, Spot>>>((found, project
   return found;
 }, {});
 const spotList = buildingIds.flatMap(id => spots[id] ?? []);
+const pinRadius = Math.max(1, ...spotList.map(({ dot: [x, , z] }) => Math.hypot(x, z)));
 
 const POLAR = 0.96; // camera angle from straight down: an isometric-style ~35° above the horizon
 const START_AZIMUTH = 0.55;
@@ -112,8 +114,10 @@ function CameraRig({ reduced, onSpin }: { reduced: boolean; onSpin: (spinning: b
     const top = header ? Math.max(0, header.getBoundingClientRect().bottom - canvasTop - 28) : 0, bottom = 4;
     const room = Math.max(1, size.height - top - bottom);
     // Phones are narrow: let the block's corners tuck under the paper frame rather than shrinking it.
-    const widthShare = size.width <= 640 ? 1.3 : 0.96;
-    camera.zoom = Math.max(1, Math.min((size.width * widthShare) / (2 * frame.halfW), room / (2 * frame.halfH)));
+    const widthFit = size.width <= 640
+      ? Math.min(size.width * 1.3 / (2 * frame.halfW), (size.width - 72) / (2 * pinRadius))
+      : size.width * 0.96 / (2 * frame.halfW);
+    camera.zoom = Math.max(1, Math.min(widthFit, room / (2 * frame.halfH)));
     camera.updateProjectionMatrix();
     // Any height left over (tall, narrow screens) goes mostly above the block, where the speech bubbles open.
     const spare = Math.max(0, room - 2 * frame.halfH * camera.zoom);
@@ -460,11 +464,9 @@ function Scene({ activeId, introOn, reduced, tier, bubbleRef, dotRefs, onSpin, h
   </>;
 }
 
-function Bubble({ spot, focused, bubbleRef, onOpen }: { spot: Spot; focused: boolean; bubbleRef: RefObject<HTMLDivElement | null>; onOpen: () => void }) {
+function Bubble({ spot, focused, bubbleRef }: { spot: Spot; focused: boolean; bubbleRef: RefObject<HTMLDivElement | null> }) {
   const { project } = spot;
-  // With a mouse it is purely visual and click-through: clicks on it are caught by the stage (see onClickCapture
-  // below). On touch screens it takes taps itself, so a tap anywhere on it (its footer is a thumb-sized button) opens.
-  return <div className="campus-bubble" ref={bubbleRef} style={{ '--accent': project.accent } as CSSProperties} aria-hidden="true" onClick={onOpen}>
+  return <div className="campus-bubble" ref={bubbleRef} style={{ '--accent': project.accent } as CSSProperties} aria-hidden="true">
     <div className={`campus-bubble__card${focused ? ' is-focused' : ''}`}>
       <span className="campus-bubble__place">{spot.name}</span>
       <img className="campus-bubble__art" src={project.cover || projectIllustration(project.illustration)} alt="" draggable="false" />
@@ -474,6 +476,19 @@ function Bubble({ spot, focused, bubbleRef, onOpen }: { spot: Spot; focused: boo
       <span className="campus-bubble__footer"><span>Open project</span><Glyph name="arrow" /></span>
     </div>
   </div>;
+}
+
+function TouchPreview({ spot, onOpen, onClose }: { spot: Spot; onOpen: () => void; onClose: () => void }) {
+  const { project } = spot;
+  return <section className="campus-preview" aria-label={`${project.title} preview`} style={{ '--accent': project.accent } as CSSProperties}>
+    <img className="campus-preview__art" src={project.cover || projectIllustration(project.illustration)} alt="" draggable="false" />
+    <div className="campus-preview__details">
+      <span className="campus-bubble__place">{spot.name}</span>
+      <strong className="campus-bubble__title">{project.title}</strong>
+    </div>
+    <button type="button" className="campus-preview__close" aria-label="Close preview" onClick={onClose}>×</button>
+    <button type="button" className="campus-preview__open" onClick={onOpen}>Open project <Glyph name="arrow" /></button>
+  </section>;
 }
 
 interface CampusDioramaProps {
@@ -488,12 +503,11 @@ export default function CampusDiorama({ active, onOpenProject }: CampusDioramaPr
   const [spinning, setSpinning] = useState(false);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const dotRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const hoverTimer = useRef(0), pointer = useRef('mouse'), under = useRef<BuildingId | null>(null);
+  const hoverTimer = useRef(0), previewOnTap = useRef(false), under = useRef<BuildingId | null>(null);
   const press = useRef({ x: 0, y: 0 }), last = useRef({ x: -1, y: -1 });
   const reduced = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const [tier, setTier] = useState<Tier>(guessTier);
-  // Keyboard focus beats mouse hover, which beats a touch selection; nothing shows mid-spin.
-  const activeId = spinning ? null : focused ?? hovered ?? selected;
+  const activeId = spinning ? null : selected ?? focused ?? hovered;
   const activeSpot = activeId ? spots[activeId] : undefined;
 
   useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
@@ -501,6 +515,7 @@ export default function CampusDiorama({ active, onOpenProject }: CampusDioramaPr
     if (active) return;
     setHovered(null);
     setSelected(null);
+    setFocused(null);
   }, [active]);
 
   const onBubble = (x: number, y: number) => {
@@ -529,41 +544,64 @@ export default function CampusDiorama({ active, onOpenProject }: CampusDioramaPr
     setSelected(null);
     onOpenProject(spot.project.id, opener);
   };
-  // Mouse: hover peeks, click opens. Touch: the first tap peeks, a second tap (or a tap on the bubble) opens.
+  const togglePreview = (id: BuildingId) => {
+    keep();
+    setHovered(null);
+    setFocused(null);
+    setSelected(current => current === id ? null : id);
+  };
+  const tapPreview = (e: MouseEvent, building?: BuildingId) => {
+    // Resolve overlapping 44 px tap targets by distance so neighboring pins can both be tapped.
+    let target = building;
+    let distance = 22;
+    spotList.forEach((spot, i) => {
+      const dot = dotRefs.current[i];
+      if (!dot?.classList.contains('is-ready')) return;
+      const box = dot.getBoundingClientRect();
+      const toDot = Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2);
+      if (toDot <= distance) { target = spot.id; distance = toDot; }
+    });
+    if (target) togglePreview(target);
+    else setSelected(null);
+  };
   const handlers: BuildingHandlers = {
     over: (id, e) => {
-      if (e.pointerType !== 'mouse') return;
+      if (e.pointerType !== 'mouse' || compactMap()) return;
       under.current = id;
       if (hovered === id) keep();
       else hoverSoon(id, hovered ? 200 : 110);
     },
     out: e => {
-      if (e.pointerType !== 'mouse') return;
+      if (e.pointerType !== 'mouse' || compactMap()) return;
       under.current = null;
       hoverSoon(null, 200);
     },
     tap: (id, e) => {
       if (e.delta > 6) return;
-      if (pointer.current === 'mouse' || selected === id) open(id, null);
-      else setSelected(id);
+      if (previewOnTap.current) tapPreview(e.nativeEvent, id);
+      else open(id, null);
     },
   };
 
   return <div className={`campus-stage${hovered && !spinning ? ' is-hot' : ''}`}
-    onPointerDown={e => { pointer.current = e.pointerType; press.current = { x: e.clientX, y: e.clientY }; }}
+    onPointerDownCapture={e => {
+      previewOnTap.current = e.pointerType !== 'mouse' || compactMap();
+      press.current = { x: e.clientX, y: e.clientY };
+    }}
     onPointerMove={e => {
       last.current = { x: e.clientX, y: e.clientY };
       if (e.pointerType === 'mouse' && hovered && !under.current && !hoverTimer.current && !onBubble(e.clientX, e.clientY)) hoverSoon(null, 200);
     }}
+    onKeyDown={e => { if (e.key === 'Escape') setSelected(null); }}
     onClickCapture={e => {
-      // A click on the visible bubble opens its project, whatever building happens to be underneath.
-      const moved = Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y);
-      if (!activeSpot || moved > 6 || !(e.target instanceof HTMLCanvasElement) || !onBubble(e.clientX, e.clientY)) return;
+      if (previewOnTap.current || !(e.target instanceof HTMLCanvasElement)
+        || Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 6) return;
+      if (!activeSpot || !onBubble(e.clientX, e.clientY)) return;
       e.stopPropagation();
       open(activeSpot.id, null);
     }}>
     <Canvas orthographic frameloop="demand" shadows="percentage" flat dpr={tier === 'high' ? [1, 1.5] : [1, 1.25]} camera={{ position: START, zoom: 20, near: 0.1, far: 100 }}
-      onPointerMissed={() => setSelected(null)}
+      onPointerMissed={e => { if (previewOnTap.current) tapPreview(e); else setSelected(null); }}
       onCreated={({ gl }) => {
         // The sun is fixed in the world, so orbiting the camera never changes its shadow map; it is re-rendered
         // only on frames where something casting a shadow moves (the intro, a building lifting on hover).
@@ -575,8 +613,10 @@ export default function CampusDiorama({ active, onOpenProject }: CampusDioramaPr
       {/* Keyed on the tier so a downgrade rebuilds lights and shadow maps at their new sizes. */}
       <Scene key={tier} activeId={activeId} introOn={active} reduced={reduced} tier={tier} bubbleRef={bubbleRef} dotRefs={dotRefs} onSpin={setSpinning} handlers={handlers} />
     </Canvas>
-    {spotList.map((spot, i) => <span key={spot.id} className="campus-dot" ref={el => { dotRefs.current[i] = el; }} aria-hidden="true" />)}
-    {activeSpot && <Bubble key={activeSpot.id} spot={activeSpot} focused={focused === activeSpot.id} bubbleRef={bubbleRef} onOpen={() => open(activeSpot.id, null)} />}
+    {spotList.map((spot, i) => <span key={spot.id} className={`campus-dot${selected === spot.id ? ' is-selected' : ''}`} ref={el => { dotRefs.current[i] = el; }} aria-hidden="true" />)}
+    {activeSpot && (selected === activeSpot.id
+      ? <TouchPreview key={activeSpot.id} spot={activeSpot} onClose={() => setSelected(null)} onOpen={() => open(activeSpot.id, null)} />
+      : <Bubble key={activeSpot.id} spot={activeSpot} focused={focused === activeSpot.id} bubbleRef={bubbleRef} />)}
     <ul className="visually-hidden" aria-label="Projects on the campus map">
       {spotList.map(spot => <li key={spot.id}>
         <button type="button" onFocus={() => setFocused(spot.id)} onBlur={() => setFocused(current => current === spot.id ? null : current)}

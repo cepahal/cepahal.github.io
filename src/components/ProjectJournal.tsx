@@ -114,7 +114,17 @@ export default function ProjectJournal({ project, onClose }: ProjectJournalProps
           {project.github && <p><a href={project.github} target="_blank" rel="noopener noreferrer">View source on GitHub <Glyph name="arrow" /></a></p>}
           {project.demo && <p><a href={project.demo.href} target="_blank" rel="noopener noreferrer">{project.demo.label} <Glyph name="arrow" /></a></p>}
         </header>
-        {project.sections.map((section, i) => <section className="content-sheet paper-tear" style={tears[i + 2]} id={`section-${i}`} key={`${section.title}-${i}`}><h2 className="project-heading">{section.title}</h2><p>{section.text}</p>{section.code && <pre className="code-sample"><code>{section.code}</code></pre>}</section>)}
+        {project.sections.map(({ title, text, code, image }, i) => (
+          <section className="content-sheet paper-tear" style={tears[i + 2]} id={`section-${i}`} key={`${title}-${i}`}>
+            <h2 className="project-heading">{title}</h2>
+            <p>{text}</p>
+            {image && <figure className="journal-photo">
+              <img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy" />
+              <figcaption>{image.caption}</figcaption>
+            </figure>}
+            {code && <pre className="code-sample"><code>{code}</code></pre>}
+          </section>
+        ))}
         <footer className="journal-end content-sheet paper-tear" style={tears[sheetCount - 1]}><p>End of project notes</p><button className="paper-button" onClick={onClose}>Back to projects</button></footer>
         <div className="journal-spacer" aria-hidden="true" />
       </article>

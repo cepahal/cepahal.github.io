@@ -2,8 +2,8 @@ import { ExtrudeGeometry, Path, Shape } from 'three';
 import type { BufferGeometry } from 'three';
 import type { BuildingId } from '../../data/campus';
 import { mulberry32 } from '../../random';
-import { Kit, corners, lancetX } from './kit';
-import { buildLandmark, buildingIds, dormWing } from './landmarks';
+import { Kit, corners } from './kit';
+import { buildLandmark, buildingIds, hall } from './landmarks';
 import { P, STONE_VARIANTS } from './palette';
 
 /** The block is 2 × HALF world units square; north is −z. */
@@ -27,8 +27,7 @@ const TENTS: Spot[] = [[-7.95, -1.75], [-7.45, -1.67], [-6.95, -1.77], [-6.45, -
 // The lawn between Perkins and the School of Medicine, opening off Abele Quad's east walk.
 const EAST_LAWN: Rect = [2.475, 2.65, 6.45, 5.6];
 const EAST_TREES: Spot[] = [[3.35, 3.0], [4.6, 5.05], [5.75, 2.95]];
-// A second dorm quad sharing Few Quad's west wing (Few's gate arch leads between their courtyards).
-const DORM: Rect = [-6.55, 4.675, -3.93, 7.325];
+const CROWELL_LAWN: Rect = [-5.9, 5.325, -3.93, 6.675];
 
 const PLAZAS: Rect[] = [
   [-1.7, -1.75, 2.45, -0.45], // chapel quad, in front of the tower
@@ -98,7 +97,7 @@ function decals() {
   for (const plaza of PLAZAS) flat(k, plaza, 0.02, P.plaza);
   for (const lawn of [[-1.35, -1.45, -0.05, -0.75], [0.8, -1.45, 2.1, -0.75]] as Rect[]) flat(k, lawn, 0.026, P.lawn);
   flat(k, [-1.45, -0.15, 2.2, 4.3], 0.014, P.lawn); // Abele Quad: trees in the north half, crossing paths in the south
-  flat(k, [DORM[0] + 0.65, DORM[1] + 0.65, DORM[2], DORM[3] - 0.65], 0.016, P.lawn); // the dorm quad's courtyard
+  flat(k, CROWELL_LAWN, 0.016, P.lawn);
   flat(k, EAST_LAWN, 0.016, P.lawn);
   for (const path of PATHS) flat(k, path, 0.024, P.path);
   strip(k, [-1.45, 2.0], [2.2, 4.3], 0.28, 0.024, P.path);
@@ -111,20 +110,6 @@ function decals() {
   k.slab(0.9, 0.7, 0.02, 9, [POND[0], 0, POND[1]], P.plaza);
   k.slab(0.8, 0.6, 0.03, 9, [POND[0], 0, POND[1]], P.water);
   return k.merge();
-}
-
-/** Gothic hall; `facing` is the side its arcade looks onto (+1 east, −1 west). */
-function hall(k: Kit, x: number, z0: number, z1: number, facing: 1 | -1) {
-  const length = z1 - z0, z = (z0 + z1) / 2, front = x + facing * 0.475, back = x - facing * 0.475, bays = Math.round(length / 0.3);
-  k.box([0.95, 1.05, length], [x, 0, z], P.stone2);
-  k.gable([1.07, 0.45, length + 0.04], [x, 1.05, z], P.roof);
-  for (let i = 0; i < bays; i++) {
-    const at = z0 + ((i + 0.5) * length) / bays;
-    lancetX(k, front, 0, at, [0.16, 0.3], P.window);
-    k.box([0.04, 0.2, 0.12], [front, 0.62, at], i % 4 === 1 ? P.lit : P.window);
-    if (i % 2 === 0) k.box([0.04, 0.2, 0.12], [back, 0.55, at], P.window);
-  }
-  k.box([0.12, 0.36, 0.12], [x - facing * 0.2, 1.2, z0 + length * 0.3], P.stoneDark);
 }
 
 /** The same hall running east–west, centred on (x, z); `facing` +1 puts the arcade on the north side, −1 the south. */
@@ -154,18 +139,10 @@ function car(k: Kit, x: number, z: number, rot: number, paint: string) {
 
 function props() {
   const k = new Kit(STONE_VARIANTS, 7);
-  // The halls lining the quad (the east one turns into an L at its south end), and one beside Allen.
+  // The west hall, the return beside Rubenstein, and the hall beside Allen.
   hall(k, -2.2, -2.7, 1.8, 1);
-  hall(k, 2.95, -2.7, 1.8, -1);
   hallAcross(k, 3.85, 1.23, 1.7, -1);
   hallAcross(k, 5.95, 6.325, 2.8, 1);
-  // The dorm quad west of Few: north and south ranges running on from Few's, closed by a west wing.
-  const [dx0, dz0, dx1, dz1] = DORM, dormX = (dx0 + dx1) / 2;
-  dormWing(k, dormX, dz0 + 0.325, dx1 - dx0, 2);
-  dormWing(k, dormX, dz1 - 0.325, dx1 - dx0, 0);
-  k.box([0.65, 1.1, dz1 - dz0 - 1.3], [dx0 + 0.325, 0, (dz0 + dz1) / 2], P.stone2);
-  k.gable([0.77, 0.48, dz1 - dz0 - 1.26], [dx0 + 0.325, 1.1, (dz0 + dz1) / 2], P.roofDark);
-  for (const z of [5.7, 6.3]) lancetX(k, dx0 + 0.66, 0.3, z, [0.14, 0.32], P.window);
   for (const z of [0.3, 1.5, 2.7, 3.9]) for (const x of [-1.3, 2.05]) {
     k.cylinder(0.012, 0.016, 0.42, 5, [x, 0, z], P.trim);
     k.blob(0.05, [x, 0.45, z], P.lit);

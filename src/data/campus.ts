@@ -10,6 +10,8 @@ export const campusBuildings = {
   cameron: 'Cameron Indoor Stadium',
   wilkinson: 'Wilkinson Building',
   medicine: 'School of Medicine',
+  crowell: 'Crowell Quad',
+  rubenstein: 'Rubenstein Library',
 } as const;
 
 export type BuildingId = keyof typeof campusBuildings;

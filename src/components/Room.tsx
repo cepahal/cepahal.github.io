@@ -141,7 +141,7 @@ export default function Room({ active, plainRequests, onOpenProject, onOpenAbout
         <h1 className="taped-title">PROJECTS<span className="tape" aria-hidden="true" /></h1>
         {showMap && <p className="campus-hint" aria-hidden="true">
           <span className="pointer-only">drag to spin · hover a building to peek · click to open</span>
-          <span className="touch-only">drag to spin · tap a building to peek</span>
+          <span className="touch-only">drag to spin · tap a pin to preview</span>
         </p>}
       </header>
       {showMap ? <CampusMap active={active} onOpenProject={onOpenProject} onFail={() => setMapFailed(true)} /> : <section className="carousel room-view" aria-roledescription="carousel" aria-label="Projects" onKeyDown={e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); }} onWheel={e => {
@@ -169,7 +169,7 @@ export default function Room({ active, plainRequests, onOpenProject, onOpenAbout
       </section>}
       <HangingLamp lit={lampLit} />
     </main>
-    {!mapFailed && <button type="button" className="view-toggle" onClick={switchView}>{showMap ? <>{cardsIcon}Plain Project View</> : <>{mapIcon}Campus Map View</>}</button>}
+    {!mapFailed && <button type="button" className="view-toggle" onClick={switchView}>{showMap ? <>{cardsIcon}All Projects</> : <>{mapIcon}Campus Map View</>}</button>}
     <button className="mail-dock" aria-label="Open about me letter" onClick={onOpenAbout}>
       <svg viewBox="0 0 40 28" aria-hidden="true"><rect x="1" y="1" width="38" height="26" rx="2" fill="#e6524a" stroke="#c43f38" strokeWidth="2"/><path d="m1 2 19 14L39 2" fill="none" stroke="#c43f38" strokeWidth="2"/><circle cx="20" cy="15" r="5" fill="#FAF9F6"/><path transform="translate(16.93 12.28) scale(.0544)" fillRule="evenodd" fill="#dfca94" d="M0 0H93C105 0 113 8 113 20V80C113 92 105 100 93 100H0L13.4 77.6V22.4ZM60.8 2 73.2 23V77L60.8 98 47.6 77V23Z"/></svg>
     </button>

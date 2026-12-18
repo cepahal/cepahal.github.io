@@ -4,6 +4,7 @@ export interface ProjectSection {
   title: string;
   text: string;
   code?: string;
+  image?: { src: string; alt: string; caption: string; width: number; height: number };
 }
 
 export interface Project {
@@ -34,101 +35,222 @@ export function projectIllustration(kind: Project['illustration'], detail = fals
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-// Add projects here: the room carousel, campus map and journal are generated from this list.
+// Every project appears in the carousel and journal. Only entries with a building appear on the campus map.
 export const projects: Project[] = [
   {
+    id: 'keegan', title: 'Keegan', type: 'Software', accent: '#7C9EC3',
+    summary: 'An Obsidian plugin and MCP server for searching project code and keeping track of notes.',
+    tools: ['Python', 'TypeScript', 'Obsidian', 'Graphify', 'MCP'],
+    cover: 'images/keegan.jpg', illustration: 'web', building: 'rubenstein',
+    github: 'https://github.com/cepahal/keegan',
+    sections: [
+      {
+        title: 'Project indexing',
+        text: 'I built Keegan because I was spending a lot of context just getting an agent oriented in a repo. The Python indexer uses Git’s file list to pick up source files and passes them to Graphify. It caches the graph locally and writes a home page and component notes into Obsidian. The notes point to the relevant source files and symbols, so I can use the same structure when I’m looking through the project myself.',
+      },
+      {
+        title: 'Searching code from an agent',
+        text: 'The MCP server takes a project name and question. It searches that project’s graph under a token budget and returns matching symbols, their source locations, and links to the component notes. I use it for questions like where a feature starts and what calls it before opening the files I need.',
+      },
+      {
+        title: 'The Obsidian graph',
+        text: 'I made a TypeScript plugin that reads Obsidian’s resolved links and the parent fields in my notes. It uses those relationships to build a 3D graph and groups the notes by area. Notes saved from an agent conversation carry the source chat and timestamp in frontmatter. I can show or hide those notes in the graph while keeping their links and provenance in the vault.',
+      },
+    ],
+  },
+  {
+    id: 'santaro', title: 'Santaro', type: 'Software', accent: '#7C9EC3',
+    summary: 'A Rust MCP server for delegating work between local and hosted models.',
+    tools: ['Rust', 'Tokio', 'SQLite', 'MCP'],
+    cover: 'images/santaro.jpg', illustration: 'web', building: 'crowell',
+    github: 'https://github.com/cepahal/Santaro',
+    sections: [
+      {
+        title: 'Model backends',
+        text: 'I built Santaro so any model can delegate to any other model through a configured backend. The model making the request uses the MCP interface, and the model doing the work runs through its own CLI or provider adapter. A request carries the task, working directory, and optional model preference. Santaro builds the subprocess arguments from the backend config and passes the prompt over stdin or as a single argument. I’ve used that path with Codex, Claude Code, Antigravity, and OpenCode with a local Qwen model.',
+      },
+      {
+        title: 'Routing and task state',
+        text: 'When I leave model selection to the router, it uses the task category, available usage, and cooldowns to pick a backend. Tokio runs the subprocesses, and SQLite in WAL mode keeps task state and output chunks. I can check a run by its task ID while it’s working. When the runner detects a quota response or an incomplete attempt, it records the reason and tries another eligible backend. Delegation can also nest, with each run tracked separately.',
+      },
+      {
+        title: 'File claims and worktrees',
+        text: 'I added expiring leases for file reads, writes, and planned edits. When two tasks want to write the same file in a Git repo, the overlapping task gets an isolated worktree. Santaro can apply clean changes back to the shared checkout and keep a conflicting patch for review. I tested this with two local Qwen subagents editing the same method. One change merged, and the other came back as a conflict I could inspect.',
+      },
+    ],
+  },
+  {
     id: 'offhand', title: 'Offhand', type: 'Hardware', accent: '#80EF80',
-    summary: 'A touchless dental scan viewer you drive with hand gestures, built at HackPrinceton.',
+    summary: 'A gesture-controlled viewer for 3D dental scans, built at HackPrinceton.',
     tools: ['ESP32', 'PAJ7620', 'Python', 'three.js', 'NiiVue', 'Preact', 'TypeScript', 'Node.js'],
     cover: 'images/offhand.jpg', illustration: 'cad', building: 'medicine',
     github: 'https://github.com/cepahal/offhand',
     demo: { label: 'Try it at offhand.health', href: 'https://offhand.health/' },
     sections: [
-      { title: 'The idea', text: 'Before HackPrinceton Fall ’26, we drove to every dentist office within ten miles of Princeton and asked what slows them down. The same answer kept coming up: during a procedure the dentist can’t scrub out to touch a mouse, so an assistant spins the CBCT scan for them, and details get lost in the back-and-forth. Offhand lets the dentist turn, zoom, and peel back a patient’s 3D scan by moving a hand over a small sensor, without touching anything.' },
-      { title: 'How it works', text: 'An ESP32 reads a PAJ7620 infrared gesture sensor and sends gestures and hand position to a local Node hub 20 times a second. A Python pipeline splits each ToothFairy2 scan into a separate mesh for every structure (28 to 39 per case), so each tooth can be peeled away or pinned with a note, alongside a 16-bit volume for the slice views. The viewer draws the model in three.js and the slices in NiiVue in the same millimetre coordinates, so a note pinned on a slice lands on the same spot on the model. Holding a hand still over the sensor for 1.5 seconds starts voice commands for notes, prescriptions, and texts to the patient.' },
-      { title: 'Contributions', text: 'I set up the codebase and the gesture board, converted the scans into GLB meshes and NIfTI volumes, and built the dental review frontend. I also reworked the gesture calibration and moved voice from a wave to a hover, because waves fired by accident.' },
-      { title: 'Gestures that repeat', text: 'The sensor reports your hand’s return trip as a gesture of its own. Swiping up twice means coming back down in between, and every push arrives paired with a pull. Blocking the opposite direction for a moment fixed repeats but broke deliberate reversals. What worked was treating the first stroke as the intent and absorbing exactly one return stroke after it, timed to each user’s rhythm. Replayed against more than 700 recorded gestures, accidental back-and-forth moves fell from 141 to 36. The camera also sits on a spring, so one swipe is a crisp step and a run of swipes blends into a glide.' },
-      { title: 'Trying it', text: 'The repo runs without the board: a keyboard mock drives the same gesture path as the sensor. Every scan comes from the public ToothFairy2 dataset, and Offhand is a research prototype, not a diagnostic tool.' },
+      {
+        title: 'The dental workflow',
+        text: 'I talked to dentists around Princeton before the hackathon. One problem they brought up was having to tell an assistant how to move a scan while they were working on a patient. We built Offhand so they could rotate, zoom, and isolate parts of a CBCT scan by moving a hand over a sensor. I built the dental review frontend, set up the gesture board, and processed the demo scans.',
+      },
+      {
+        title: 'Scan processing and rendering',
+        text: 'I used Python to convert the ToothFairy2 cases into 16-bit NIfTI volumes and individual GLB meshes. Each case has 28 to 39 separately selectable structures. Three.js draws the meshes, and NiiVue draws the volume slices. Both use the same coordinates in millimeters, so I can store a note with one 3D position and jump back to that point in either view.',
+      },
+      {
+        title: 'Gesture processing',
+        text: 'The ESP32 sends PAJ7620 readings to a local Node hub at 20 Hz. The sensor often reports the motion back to your starting position as another gesture. I changed the detector to suppress one return stroke within a window calibrated to the user, then tested it against more than 700 recorded gestures. The number of accidental back and forth moves fell from 141 to 36. I also used a spring for camera motion and a 1.5 second hover to start voice input.',
+      },
+      {
+        title: 'Running the demo',
+        text: 'The demo uses public ToothFairy2 scans. I added a keyboard mock that sends events through the same path as the ESP32, so the viewer can run in a browser without the sensor.',
+      },
     ],
   },
   {
     id: 'gamegrip', title: 'GameGrip', type: 'Hardware', accent: '#80EF80',
-    summary: 'A motion strap that turns any toy into a game controller. 1st place at Cube’s Buildathon.',
+    summary: 'An ESP32 motion strap that turns toys into game controllers. First place at Cube’s Buildathon.',
     tools: ['ESP32', 'MPU6050', 'Python', 'three.js', 'Tailwind CSS', 'GSAP'],
     cover: 'images/gamegrip.jpg', illustration: 'game', building: 'cameron',
     sections: [
-      { title: 'The idea', text: 'GameGrip is an ESP32 and an MPU6050 on a strap. Buckle it onto a toy and the toy becomes the controller: at our demo, people played Minecraft by swinging a real toy sword. It took first place at Cube’s Buildathon.' },
-      { title: 'How it works', text: 'Calibration starts with the strap held still, which teaches the detector the gyro’s bias and noise. Then come three practice swings, each a three-second countdown and a short recording, which teach it how far your arm turns in one swing. Live, the detector uses only the gyroscope and adds up rotation while the toy is moving, so slow and fast swings both count, and finishing in a different pose doesn’t confuse it.' },
-      { title: 'Contributions', text: 'I built the strap’s hardware and the swing detector, along with the calibration website, the bridge that connects them, and the sports demo we showed the judges.' },
-      { title: 'The calibration site', text: 'Calibration is the first thing a player sees, so we made it the show. The site is a three.js scene in a green 2000s skate-and-boombox style, with comic-book countdowns, a pulse locked to the music, and a camera that pulls back through a city and into a concert while you swing. A small Python server runs the detector and turns each line it prints into a server-sent event, so every countdown number appears exactly when Python prints it. If no strap is plugged in, the page says so instead of hanging.' },
-      { title: 'The sports demo', text: 'Judging gave us 45 seconds, so I built a baseball and boxing party game with almost no HUD. Once calibration finishes, the demo picks up the strap on its own: one player swings the strap while the other uses the keyboard, and the device table is already set up for a second strap.' },
+      {
+        title: 'The controller',
+        text: 'I built a strap with an ESP32 and an MPU6050 so we could use a toy as a controller. At Cube’s Buildathon we strapped it onto a toy sword and swung it to play Minecraft. I built the hardware, the swing detector, the calibration site, and the sports demo. We took first place.',
+      },
+      {
+        title: 'Swing detection',
+        text: 'I start calibration with the sensor still and take the mean of each gyro axis to estimate its bias. Three practice swings give me a speed threshold and a typical rotation angle. During play, the Python detector subtracts the bias, smooths the angular velocity, and integrates rotation while the sensor is moving. It uses the direction learned during calibration to filter the backswing. A swing fires once the integrated angle reaches a fraction of the practice swing, which lets people swing at different speeds.',
+      },
+      {
+        title: 'Calibration and gameplay',
+        text: 'The Python server reads IMU samples over serial and streams the detector’s status to the browser as server-sent events. The Three.js countdown and recording prompts follow those events. The same server gives the baseball and boxing demo a live swing stream after calibration. For the judging demo I used the strap for one player and the keyboard for the other.',
+      },
     ],
   },
   {
     id: 'baton', title: 'Baton', type: 'Software', accent: '#7C9EC3',
-    summary: 'A shared canvas for a team’s live Claude Code, Codex, and Cursor sessions.',
-    tools: ['TypeScript', 'Node.js', 'React', 'React Flow', 'Fastify', 'WebSocket', 'Tailscale', 'Vitest'],
+    summary: 'A workspace for coordinating coding agents, sharing compute, and tracking changes across machines.',
+    tools: ['TypeScript', 'Node.js', 'React', 'React Flow', 'Fastify', 'WebSocket', 'Tailscale', 'Qwen', 'Git'],
     cover: 'images/baton.jpg', illustration: 'web', building: 'wilkinson',
     github: 'https://github.com/cepahal/baton',
     sections: [
-      { title: 'The idea', text: 'Coding agents are single-player. When a team runs Claude Code, Codex, and Cursor at the same time, nobody can see what the other agents are doing, and passing work between them means copying prompts around. Baton streams everyone’s live sessions onto one shared canvas, where you can watch them, leave sticky notes, and hand work from one session to another.' },
-      { title: 'How it works', text: 'Each teammate runs a small daemon next to their agents. It reads the logs each agent already writes (Claude Code’s JSONL transcripts, and Codex’s rollouts and SQLite history, opened read-only) through one adapter per agent, which turns them into a single event format. The daemons stream to one team server over Tailscale, and the canvas in the browser is built on React Flow.' },
-      { title: 'Contributions', text: 'Baton is my own project. I designed and built all of it: the daemon and its agent adapters, the team server, the canvas, and the handoff and sharing system.' },
-      { title: 'Handoffs', text: 'Drag one session onto another to hand work over. The receiver accepts on the team server, and their daemon writes the handoff into that session’s folder as a markdown prompt, plus a changes.patch if the sender attached code. Beta testing showed that handoffs only worked between checkouts of the same repo, which missed the point, so now they work between any two sessions. Applying the patch automatically is only offered when both sides share the repo and the base commit, and it always runs from the command line, never from the website.' },
-      { title: 'Sharing on purpose', text: 'Nothing leaves a machine until its owner runs baton share in a repo. Sessions anywhere else are read locally but never sent, baton pause stops everything within about a second, and a session shared by mistake can be deleted for everyone. Sticky notes hold files, images, or text, show up for every teammate, and can be dragged onto a session to hand it a copy.' },
-      { title: 'Status', text: 'Baton is in beta with a few teammates. The repo includes step-by-step setup guides for the team server and for each teammate, written so you can hand them straight to your coding agent.' },
+      {
+        title: 'Session streaming and handoffs',
+        text: 'I built Baton so I could see the agents working across my machines in one place. A local TypeScript daemon tails Claude Code, Codex, and Cursor session records through separate adapters and normalizes them into one event stream. The React Flow canvas gets updates over WebSocket. I can publish a repo’s sessions to the team canvas and pass a task to another session. Accepting a handoff writes a Markdown prompt and, when attached, a patch into the receiving workspace.',
+        image: {
+          src: 'images/baton-delegation.jpg',
+          width: 800, height: 629,
+          alt: 'Baton session canvas with local model runs arranged by delegation layer',
+          caption: 'A calculator test run with the child runs visible in the session canvas.',
+        },
+      },
+      {
+        title: 'Local command interpretation',
+        text: 'I trained a lightweight Qwen model to work as the local system administrator. I wanted it to be able to read a single prompt that mixes something the shell can do, a computer use action, and a task that needs another LLM. I trained it to distinguish those requests and route each part to the shell, the computer use tools, or an agent. The interpreter also checks the permissions assigned to the person who submitted the task before handing off work.',
+      },
+      {
+        title: 'The project file graph',
+        text: 'I built a Files view that lays out each folder as a cluster. Inside it, I can see individual files and symbols, with edges for code relationships like imports, calls, and references. The canvas takes live file claims and recent tool calls and uses them to show where an agent has been working. The file an agent stops on is highlighted in red, and files it plans to edit show up in orange.',
+        image: {
+          src: 'images/baton-file-graph.jpg',
+          width: 800, height: 571,
+          alt: 'Zoomed Baton file graph showing a Qwen run moving between source files',
+          caption: 'A local Qwen run tracing an event through the Baton repo.',
+        },
+      },
+      {
+        title: 'Parallel edits and integration',
+        text: 'Agents declare their read, write, and intent claims as file leases. I use those claims to show who is about to touch a file and which changes are coming from an isolated Git worktree. In one test I sent two agents to edit the same calculator method. The first patch applied and the second was held as a conflict, with the changes available to review.',
+        image: {
+          src: 'images/baton-file-claims.jpg',
+          width: 800, height: 628,
+          alt: 'Baton file claims and integration event log from the calculator test',
+          caption: 'The claims log shows when the worktree changes merged and when a patch conflicted.',
+        },
+      },
+      {
+        title: 'Shared compute between machines',
+        text: 'Baton discovers workers over Tailscale and pairs them with two local approvals. Requests are signed with Ed25519 and carry a nonce and expiration. Both computers mount the shared SMB workspace, so the worker can resolve the project directory locally. The worker runs its own model backend, checks its available resources, and sends task status and file claims back to the canvas.',
+      },
     ],
   },
   {
     id: 'zoomout', title: 'ZoomOut', type: 'Software', accent: '#7C9EC3',
-    summary: 'A HackNC app that finds the full recording behind a viral political clip.',
+    summary: 'A HackNC project that locates a political clip in its full recording.',
     tools: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'FastAPI', 'Gemini'],
     cover: 'images/zoomout.jpg', illustration: 'web', building: 'perkins',
     github: 'https://github.com/cepahal/HackNCQuantro',
     demo: { label: 'Try the live demo', href: 'https://quantro-ten.vercel.app' },
     sections: [
-      { title: 'The idea', text: 'A few seconds of a speech can travel a long way without the question that came before it or the qualification that came after. At HackNC, four of us built ZoomOut: you paste a clip link (or text it to an iMessage bot), and it tries to find the full recording, locate the matching passage, and show you roughly 30 seconds on either side.' },
-      { title: 'How it works', text: 'The backend pulls the media with yt-dlp and FFmpeg, has Gemini transcribe it with word-level timestamps, then searches Exa and YouTube for longer recordings. An alignment step looks for distinctive runs of words that match between the clip and each candidate source. A set of evidence rules turns all of that into a low, moderate, or high confidence rating.' },
-      { title: 'Contributions', text: 'I owned the frontend. I wrote the first draft of the Next.js app, then built the analysis report page, the loading states, and the homepage. The piece I spent the most time on is the alignment animation on the landing page, where excerpt cards line up against the full recording in five steps. It shows what the tool does faster than a paragraph could.' },
-      { title: 'What I learned', text: 'Most of the design work went into showing uncertainty. A report that says “moderate confidence” has to show why, so the page puts the matched passages, timestamps, and limitations right next to the rating. Our rule for the project was to never claim more than the evidence supports, and that applied to the UI as much as the backend.' },
+      {
+        title: 'Finding the full recording',
+        text: 'Four of us built ZoomOut at HackNC. You can paste a link or send one to the iMessage bot. The result shows the matching passage from a longer source and about 30 seconds of context on either side. I built the Next.js frontend, including the homepage, the progress states, and the report.',
+      },
+      {
+        title: 'Transcript alignment',
+        text: 'The FastAPI backend uses yt-dlp and FFmpeg to extract audio, then gets a transcript with word timestamps from Gemini. It searches Exa and YouTube for longer recordings and tries to align distinctive word sequences against those candidates. Candidate captions help locate the part of a long recording to fetch. The matching speech and timestamps in that recording are the evidence used in the report.',
+      },
+      {
+        title: 'Showing the match in the report',
+        text: 'I built the report around the matched passages, timestamps, and the evidence behind the confidence rating. On the landing page I used Framer Motion to animate the excerpt cards lining up with the source transcript. That’s the same comparison you make when you open a report.',
+      },
     ],
   },
   {
     id: 'skynest', title: 'SkyNest RPS', type: 'Software', accent: '#7C9EC3',
-    summary: 'A simulator that turns rough Onshape CAD into a robot on an FRC field.',
+    summary: 'An FRC simulator that turns an Onshape assembly into a robot you can run through a timed routine.',
     tools: ['Python', 'PyBullet', 'PyQt5', 'Onshape', 'URDF', 'PyInstaller'],
     cover: 'images/skynest-rps.jpg', illustration: 'cad', building: 'allen',
     github: 'https://github.com/cepahal/SkyNest',
     sections: [
-      { title: 'The idea', text: 'SkyNest RPS is a rapid prototyping system that lets anyone on the team contribute to brainstorming, whatever their technical background. It converts an Onshape assembly built from a custom part library into a movable rig, then drives that rig from an intuitive Excel spreadsheet of commands.' },
-      { title: 'How it works', text: 'In Onshape, you name each slider or revolute mate dof_FRC_ followed by a name (like dof_FRC_elevator). An importer I wrapped around onshape-to-robot converts the assembly to a URDF, and the PyQt5 simulator loads it into PyBullet alongside a field STL and a game piece. Then you fill in a timeline: an action (move, rotate, lift, intake, outtake), a target (the base, a joint, or the game piece), a value, and a duration. Hit run and the robot plays it out on the field.' },
-      { title: 'Testing & iteration', text: 'Detailed field models put too much strain on PyBullet’s renderer and could crash it, so fields get decimated to under 500k faces (100k is better) and every model renders in a single color. Unlabeled joints break the conversion, so anything that isn’t a slider or revolute should be fastened. I learned PyBullet and PyQt under a deadline and got the simulation running at around 60 FPS, then packaged it with PyInstaller so teammates could run it without setting up Python.' },
-      { title: 'What I learned', text: 'The useful part turned out to be who could use it. Teammates who didn’t know the whole simulation stack could still test a concept, and that changed how we brainstormed: more people could try their own ideas instead of waiting on the few who could CAD and code them.' },
+      {
+        title: 'Importing the robot from Onshape',
+        text: 'I built SkyNest so my FRC team could try several robot layouts during kickoff. In Onshape I give each moving mate a name with the dof_FRC_ prefix. My importer wraps onshape-to-robot and exports a URDF from the assembly. I load that file into PyBullet with the field STL and a game piece, then map the named joints to the simulator’s joint indices.',
+      },
+      {
+        title: 'Running the simulation',
+        text: 'In the PyQt5 timeline, each row has an action, target, value, and duration. The simulator steps base moves and turns at 60 Hz and interpolates the targets for revolute and slider joints using PyBullet position control. Intake and outtake use a constraint to attach the game piece at a configured point on the robot and release it at the end of the action.',
+      },
+      {
+        title: 'Preparing field models',
+        text: 'Some field exports had enough triangles to crash the renderer, so I decimated the meshes and used a single color for each model. I kept fields under 500,000 faces and aimed for around 100,000 when I could. I packaged the simulator with PyInstaller so everyone on the team could open the same build.',
+      },
     ],
   },
   {
     id: 'frc-2026-robot', title: '2026 FRC Robot', type: 'Hardware', accent: '#80EF80',
-    summary: 'Team 4328’s 2026 robot, which I designed in Onshape and fabricated.',
+    summary: 'The 2026 FRC robot I designed and fabricated for Team 4328.',
     tools: ['Onshape', 'CAD', 'Fabrication', 'FRC'],
     cover: 'images/frc-2026-robot.jpg', illustration: 'cad', building: 'wallace-wade',
     demo: { label: 'Open the CAD in Onshape', href: 'https://cad.onshape.com/documents/7fb9db58b37623c19d209d1e/w/192299b39688d4f79864343b/e/6ccd52fcbe62c438319f40db' },
     sections: [
-      { title: 'The robot', text: 'This is Team 4328’s robot for the 2026 FRC season. I designed the entire model in Onshape and then handled all of the real-world fabrication.' },
-      { title: 'Mechanical design', text: 'Game pieces come in through a wide roller intake at the front, collect in a hopper in the middle of the robot, and feed up into a shooter. The shooter sits on a turret that rotates on a large ring gear, so it can aim without turning the whole robot.' },
-      { title: 'Exploring the CAD', text: 'The full assembly is public in Onshape (linked above), so you can click through the subassemblies, hide the bumpers, and see how the intake, hopper, and turret fit inside the frame.' },
+      {
+        title: 'Design and fabrication',
+        text: 'I built the full Onshape assembly for Team 4328’s 2026 robot and fabricated the robot from that design. The main assemblies in the public CAD are the chassis, front roller intake, center hopper, and turreted shooter. You can open the assembly and hide the bumpers to see where each mechanism fits.',
+      },
+      {
+        title: 'Intake hopper and shooter',
+        text: 'The wide front roller intake feeds game pieces into the hopper in the middle of the chassis. The hopper feeds them up to the shooter. I mounted the shooter on a turret that rotates on a ring gear, which gives the shooter its own aiming axis while the drivetrain handles the robot’s position.',
+      },
     ],
   },
   {
     id: 'i3t-handoff-dataset', title: 'I3T Handoff Dataset', type: 'Software', accent: '#7C9EC3',
-    summary: 'Manipulation scenes for an AR robot-handoff project at Duke’s I3T Lab.',
+    summary: 'An annotated dataset of objects and grasp conditions for robot handoffs at Duke’s I3T Lab.',
     tools: ['Robotics', 'Computer vision', 'Edge ML', 'Dataset design', 'JSON'],
     cover: 'images/i3t-scene.jpg', illustration: 'cad', building: 'gross',
     github: 'https://github.com/cepahal/I3TProject1Dataset',
     sections: [
-      { title: 'The project', text: 'At Duke’s I3T (Interactive Internet of Intelligent Things) Lab, we’re working toward an AR system that shows a person how to orient and grip an object so a robot can take it from them more easily. Tony Sang and I are starting on the piece that builds a quick, approximate 3D model of whatever object the headset is looking at. The first step is finding out which existing reconstruction methods are fast and accurate enough to be useful.' },
-      { title: 'Collecting the scenes', text: 'Right now we’re collecting data for the VLM and edge ML side of the project. Each scene is a set of photos taken from the point of view of a person helping a robot (think of walking over to see why your Roomba is stuck). One photo can hold several targets, so a single coffee table can produce six examples. Tony and I split the scenes between us, and so far there are 13 scenes with 72 labeled targets.' },
-      { title: 'Designing the labels', text: 'I wrote the spec for each scene’s JSON. There are no bounding boxes, so every target description has to pick out exactly one object: “red aluminum can at the back-left of the middle shelf” works, and “can” doesn’t. Each target also records its orientation, nearby obstacles, clearance, and candidate changes that would make it easier to grab, like sliding a book 10 cm toward the edge. The labels describe the scene instead of any one robot, so the same bank can later be paired with robots that have different capabilities.' },
-      { title: 'A sample scene', text: 'Here’s part of the write-up for scene S0001, a small pedestal table holding a paperback book, a puzzle box, and an acrylic flyer stand. I trimmed it to the first of its three targets: the book is lying flat with little to grip, so the suggested fix is sliding it toward the edge.', code: `{
+      {
+        title: 'Collecting the scenes',
+        text: 'Tony Sang and I put together 13 scenes with 72 labeled targets for the AR handoff project at Duke’s I3T Lab. We photographed objects from the perspective of a person helping a robot. A scene can have multiple photos and several targets, so we can get examples like a book on a table and a box behind it from the same setup.',
+      },
+      {
+        title: 'The annotation schema',
+        text: 'I wrote the JSON format for each scene. Each target gets an ID and a description that identifies it by appearance and position in the image. The annotation records dimensions, orientation, nearby obstacles, and clearance around the object. It also records changes a person could make, like sliding a book 10 centimeters toward an edge to give a gripper room. Those fields describe the geometry of the scene so we can pair it with different robot capabilities.',
+      },
+      {
+        title: 'A labeled scene',
+        text: 'This is one of the three targets in S0001. The paperback is flat on a pedestal table, with a puzzle box and flyer stand nearby. I recorded the book’s measured dimensions and the available clearance, then annotated which direction to slide it to expose a graspable edge.',
+        code: `{
   "scene_id": "S0001",
   "images": [
     "images/01.jpg",
@@ -169,46 +291,67 @@ export const projects: Project[] = [
       "other_notes": "Cover is glossy paperback; thin flat object."
     }
   ]
-}` },
+}`,
+      },
     ],
   },
   {
     id: 'firststep', title: 'FirstStep', type: 'Software', accent: '#7C9EC3',
-    summary: 'An iPhone app for parents of young kids, built for a Duke pitch event.',
+    summary: 'An iPhone app for parents of young children that we built for a Duke startup pitch.',
     tools: ['Swift', 'SwiftUI', 'iOS', 'UI design'],
     cover: 'images/firststep.jpg', illustration: 'web', building: 'brodhead',
     github: 'https://github.com/brainnourish/FirstStep',
     sections: [
-      { title: 'The idea', text: 'FirstStep is an iOS app for parents of kids up to age five. It builds a daily schedule around your child’s age, serves a tip of the day, lays out developmental milestones with their full normal ranges, and has an Ask tab for questions.' },
-      { title: 'Contributions', text: 'We built it for a Duke startup pitch event. Garner built the backend, and I did all of the UI and the user flowchart, mapping how a parent moves from onboarding to the Today screen, the schedule, the milestone timeline, and the Ask tab. I also did the visual pass on the SwiftUI theme and views.' },
+      {
+        title: 'App design and onboarding',
+        text: 'Garner built the backend, and I did the flowchart and built the SwiftUI interface. I mapped how a parent gets from onboarding to the Today screen, then into their child’s schedule, milestones, or questions. The Today screen shows the tip of the day, and the schedule and milestone views organize information by age.',
+      },
+      {
+        title: 'SwiftUI navigation',
+        text: 'I used a custom tab dock with one selection binding at the root. Each tab has its own NavigationStack, so a parent can switch tabs and come back to the same screen. The inactive stacks stay mounted with hit testing and accessibility turned off. I also built the shared SwiftUI theme so the onboarding screens and the four tabs use the same type and spacing.',
+      },
     ],
   },
   {
     id: 'rebloom', title: 'Re:Bloom', type: 'Software', accent: '#7C9EC3',
-    summary: 'A Unity puzzle game inside a game, made for TSA Video Game Design 2026.',
+    summary: 'A Unity puzzle game that moves between a pixel art world and a room with a working CRT.',
     tools: ['Unity', 'C#', 'Game design', 'WebGL'],
     cover: 'images/rebloom.jpg', illustration: 'game', building: 'few',
     demo: { label: 'Play on itch.io', href: 'https://cepahal.itch.io/rebloom' },
     sections: [
-      { title: 'The idea', text: 'Re:Bloom is a game inside a game. It moves between a pixel-art world and a 3D room built around an old CRT computer, a stack of floppy disks, and a keypad, and you solve puzzles to help heal the world around your player.' },
-      { title: 'Contributions', text: 'This was a team entry for TSA Video Game Design 2026. I did everything except the music and the art, which meant all of the programming and puzzle design in Unity.' },
-      { title: 'A pixel world on a curved screen', text: 'The pixel-art game plays on the CRT inside the 3D room. A second camera renders the 2D world to a texture, and the curved screen mesh is UV-mapped so that image wraps the bulge of the glass instead of sitting flat on top of it.' },
-      { title: 'Retro edge scrolling', text: 'Movement had to feel like an old console. The map scrolls with the player until it reaches its border, then stops while the character keeps walking toward the edge. When the player turns back, the character walks to the center of the screen before the map starts scrolling again. That meant clamping the camera to the map bounds and handing control back and forth between moving the map and moving the character.' },
-      { title: 'Playing it', text: 'It runs in the browser on itch.io, and fullscreen works best. Once you’re in the room, press Q to look around.' },
+      {
+        title: 'The game',
+        text: 'We made Re:Bloom for TSA Video Game Design in 2026. I programmed the game in Unity and designed the puzzles. The player moves between a pixel art world and a 3D room with a CRT, floppy disks, and a keypad. The puzzles use objects and clues from both spaces.',
+      },
+      {
+        title: 'Rendering the CRT',
+        text: 'I used a second Unity camera to render the 2D game into a RenderTexture and mapped that texture onto the CRT mesh. The UVs follow the curved glass, so the game image bends with the screen as you look around the 3D room.',
+      },
+      {
+        title: 'Camera bounds and scrolling',
+        text: 'I clamp the 2D camera to the level bounds. It follows the player while they’re near the center, then stops at the edge while the player can still move. On the way back, the player reaches the middle of the screen before the camera starts moving again. You can play the WebGL build on itch.io and press Q to look around the room.',
+      },
     ],
   },
   {
     id: 'wizards-tower', title: 'Wizard’s Tower', type: 'Software', accent: '#7C9EC3',
-    summary: 'A two-player co-op pixel-art game in Unity, built for TSA Video Game Design.',
+    summary: 'A two player Unity game about escaping a tower together, built for TSA Video Game Design.',
     tools: ['Unity', 'C#', 'Pixel art', 'WebGL'],
     cover: 'images/wizards-tower.jpg', illustration: 'game', building: 'chapel',
     demo: { label: 'Play on itch.io', href: 'https://cepahal.itch.io/wizardstower' },
     sections: [
-      { title: 'The idea', text: 'Wizard’s Tower is a two-player co-op game for TSA Video Game Design (2024–25). Two players start at the top of a wizard’s tower and work their way down past patrolling guards.' },
-      { title: 'Contributions', text: 'It was a team project, and I did everything except the music, including all of the programming and the pixel art on the title screen.' },
-      { title: 'Making co-op work', text: 'Both players share one keyboard, one on WASD and one on the arrow keys, so the hard part was design rather than input. Each floor had to need both players, without either one feeling like a passenger, and stay challenging without one player’s mistake making the game feel unfair to the other.' },
-      { title: 'Guards and spotlights', text: 'Guards either patrol between waypoints or chase players using Unity’s NavMesh. Each guard sees with a fan of raycasts that stops at the first wall it hits, and the spotlight cones use 2D shadow casting so the light is cut off by walls in the same way. That keeps what players see and what guards can see in sync: if you are in the light, you are caught.' },
-      { title: 'Playing it', text: 'It runs in the browser on itch.io. Play it fullscreen.' },
+      {
+        title: 'Local cooperative play',
+        text: 'I programmed Wizard’s Tower and drew the title screen for our 2024–25 TSA entry. Both players share a keyboard. One uses WASD and the other uses the arrow keys. They start at the top of the tower and work their way down together. I designed the floors around situations where each player has something to do while the other is moving.',
+      },
+      {
+        title: 'Guard movement and visibility',
+        text: 'I used Unity’s NavMesh for guard movement between patrol waypoints and for chasing players. A fan of raycasts checks where a guard can see and stops at the first wall. I also used 2D shadow casting on the visible spotlights. Walls cut the light and the guard’s line of sight in the same places, so players can use the lighting to see where they can move.',
+      },
+      {
+        title: 'Playing in the browser',
+        text: 'I exported the game to WebGL for itch.io. Fullscreen gives both players the most room to see the floor and the guards.',
+      },
     ],
   },
 ];

@@ -311,6 +311,7 @@ button { border: 0; }
 }
 .campus-dot::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 1.5px solid #FFD43B; animation: dot-pulse 1.8s ease-out infinite; }
 .campus-dot.is-ready { opacity: 1; }
+.campus-dot.is-selected { background: #FFF6D2; outline: 2px solid #a44840; }
 @keyframes dot-pulse { from { transform: scale(.9); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
 
 /* Speech-bubble project card. It never blocks the pointer: CampusDiorama positions it, picks data-side so the
@@ -338,6 +339,22 @@ button { border: 0; }
 .campus-bubble__footer { display: flex; justify-content: space-between; padding-top: 5px; border-top: 2px dashed #b5aa99; font-size: .52rem; font-weight: bold; }
 @keyframes bubble-pop { from { opacity: 0; transform: scale(.8); } }
 
+.campus-preview {
+  position: absolute; z-index: 5; left: 50%; bottom: max(70px, calc(env(safe-area-inset-bottom) + 56px));
+  translate: -50% 0; width: min(360px, calc(100% - 48px));
+  display: grid; grid-template-columns: 62px minmax(0, 1fr) 44px; align-items: center; gap: 8px;
+  padding: 8px; background: var(--paper); color: var(--ink); border: 3px solid var(--accent);
+  border-radius: 14px 16px 13px 15px; box-shadow: var(--shadow);
+}
+.campus-preview__art { width: 62px; height: 48px; border-radius: 5px; object-fit: cover; }
+.campus-preview__details .campus-bubble__place { margin-bottom: 3px; font-size: .62rem; }
+.campus-preview__details .campus-bubble__title { font-size: 1rem; }
+.campus-preview button {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px;
+  border: 0; border-radius: 8px; color: var(--ink); font-weight: bold;
+}
+.campus-preview__close { width: 44px; background: #eae1ca; font: bold 1.45rem/1 Helvetica, Arial, sans-serif; }
+.campus-preview__open { grid-column: 1 / -1; gap: 8px; background: var(--accent); font-size: .85rem; }
 
 .mail-dock {
   position: fixed; top: 60px; right: 65px; z-index: 15;
@@ -495,6 +512,8 @@ body.journal-open .paper-frame { z-index: 35; }
 .journal .content-sheet:nth-of-type(even) { rotate: -.3deg; }
 .journal h2 { font-size: 1.5rem; letter-spacing: -.045em; margin-top: 0; }
 .journal section p { color: #625c50; }
+.journal-photo { margin: 22px 0 0; }
+.journal-photo img { display: block; width: 100%; height: auto; border-radius: 4px; }
 .code-sample { margin: 22px 0 0; padding: 18px 20px; max-height: 420px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: #2f322f; color: #e9e3d2; border-radius: 3px; box-shadow: inset 0 2px 6px rgba(0,0,0,0.3); font: .72rem/1.55 Consolas, "Cascadia Mono", Menlo, monospace; tab-size: 2; }
 .journal-end { color: var(--paper); padding-bottom: 25px; border-top: 2px dashed #aaa08b; text-align: center; font-weight: bold; }
 .journal-end .paper-button { color: var(--ink); margin-top: 15px; }
@@ -567,6 +586,9 @@ body.journal-open .paper-frame { z-index: 35; }
   .room.room--map { padding-top: calc(var(--lamp-rest, 100px) + 10px); }
   .campus-hint { font-size: .7rem; }
   .campus-bubble { width: min(190px, 54vw); }
+  .campus-hint .pointer-only { display: none; }
+  .campus-hint .touch-only { display: inline; }
+  .campus-dot { width: 12px; height: 12px; left: -6px; top: -6px; }
 }
 /* Phones in either orientation. PaperFrame.tsx uses the same query to halve the border. */
 @media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
@@ -618,12 +640,7 @@ body.journal-open .paper-frame { z-index: 35; }
   .project-card:hover:not(:focus-visible) { transform: rotate(var(--tilt)); box-shadow: var(--shadow); }
   .mail-dock:hover { transform: none; }
   .view-toggle:hover { transform: none; box-shadow: inset 0 0 0 2px #e6dcc6, 0 4px 0 rgba(100, 80, 55, 0.22); }
-  /* The map's speech bubble takes taps here (see CampusDiorama's Bubble), with a big button to aim a thumb at. */
-  .campus-bubble { pointer-events: auto; cursor: pointer; }
-  .campus-bubble__footer {
-    align-items: center; min-height: 44px; margin-top: 2px; padding: 0 14px; border: 0; border-radius: 9px 11px 8px 10px;
-    background: var(--accent); color: var(--ink); font-size: .74rem; letter-spacing: .02em;
-  }
+  .campus-dot { width: 12px; height: 12px; left: -6px; top: -6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
